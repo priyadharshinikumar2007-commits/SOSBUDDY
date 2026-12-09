@@ -360,7 +360,7 @@ async function startServer() {
   // STATIC PAGES (works whether this file sits at the project root or inside sos-backend/)
   // ==========================================
   const findDir = name => [path.join(__dirname, name), path.join(__dirname, '..', name)].find(p => fs.existsSync(p));
-  for (const name of ['health', 'security', 'login', 'sosbuddy']) {
+  for (const name of ['health', 'security', 'login', 'sosbuddy', 'payments']) {
     const dir = findDir(name);
     if (dir) app.use('/' + name, express.static(dir));
   }

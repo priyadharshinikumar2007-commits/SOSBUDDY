@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment Verification - SOS Buddy</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f3f6fb;font-synthesis:none}
+    *{box-sizing:border-box}
+    body{margin:0;padding:24px}
+    main{max-width:1180px;margin:0 auto}
+    header,.panel,.login-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;margin-bottom:20px}
+    h1{font-size:clamp(20px,4vw,28px);margin:0}
+    h2{font-size:18px;margin:0 0 16px}
+    p{color:#64748b}
+    button,input,select{font:inherit}
+    button{border:0;border-radius:8px;padding:9px 13px;font-weight:650;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    .primary{background:#1d4ed8;color:#fff}
+    .secondary{background:#e2e8f0;color:#172033}
+    .verify{background:#16a34a;color:#fff}
+    .reject{background:#dc2626;color:#fff}
+    .login-card{max-width:420px;padding:24px;margin:48px auto}
+    .field{display:grid;gap:6px;margin:14px 0}
+    .field label{font-size:13px;font-weight:650}
+    input,select{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+    .message{min-height:22px;margin:12px 0 0;color:#b91c1c;font-size:14px}
+    .toolbar{display:flex;align-items:center;gap:10px}
+    .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+    .stat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px}
+    .stat span{display:block;color:#64748b;font-size:12px;margin-bottom:7px}
+    .stat strong{font-size:22px}
+    .panel{padding:18px;overflow:hidden}
+    .panel-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+    .panel-top h2{margin:0}
+    .panel-top select{max-width:180px}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:800px}
+    th,td{padding:12px;text-align:left;border-bottom:1px solid #e2e8f0;font-size:13px}
+    th{background:#f8fafc;color:#475569;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+    .status{display:inline-block;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:750}
+    .status.PENDING{background:#fef3c7;color:#92400e}
+    .status.VERIFIED{background:#dcfce7;color:#166534}
+    .status.REJECTED{background:#fee2e2;color:#991b1b}
+    .actions{white-space:nowrap}
+    .actions button{margin:2px 4px 2px 0;font-size:12px}
+    .empty{text-align:center;color:#64748b;padding:28px}
+    [hidden]{display:none!important}
+    @media(max-width:680px){
+      body{padding:12px}
+      header{padding:16px;align-items:flex-start}
+      .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .toolbar{flex-direction:column;align-items:stretch}
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Payment Verification</h1>
+        <p style="margin:5px 0 0">Review UPI submissions and verify them against bank records.</p>
+      </div>
+      <div id="toolbar" class="toolbar" hidden>
+        <button id="refreshButton" class="secondary" type="button">Refresh</button>
+        <button id="logoutButton" class="secondary" type="button">Log out</button>
+      </div>
+    </header>
+
+    <section id="loginCard" class="login-card">
+      <h2>Staff sign in</h2>
+      <p>Use the staff credentials configured for the SOS Buddy backend.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="username">Staff username</label>
+          <input id="username" name="username" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Staff password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button id="loginButton" class="primary" type="submit">Sign in</button>
+        <p id="loginMessage" class="message" role="status"></p>
+      </form>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="stats" aria-live="polite">
+        <div class="stat"><span>Total submissions</span><strong id="totalCount">0</strong></div>
+        <div class="stat"><span>Pending review</span><strong id="pendingCount">0</strong></div>
+        <div class="stat"><span>Verified payments</span><strong id="verifiedCount">0</strong></div>
+        <div class="stat"><span>Total verified</span><strong id="verifiedAmount">₹0</strong></div>
+      </div>
+      <section class="panel">
+        <div class="panel-top">
+          <h2>Student submissions</h2>
+          <label>
+            <span class="sr-only">Filter by status</span>
+            <select id="statusFilter" aria-label="Filter by status">
+              <option value="ALL">All statuses</option>
+              <option value="PENDING">Pending</option>
+              <option value="VERIFIED">Verified</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+          </label>
+        </div>
+        <p id="dashboardMessage" class="message" role="status"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th><th>Profile ID</th><th>UTR</th><th>Amount</th>
+                <th>Method</th><th>Submitted</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="paymentTable"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = location.origin;
+    const loginCard = document.getElementById('loginCard');
+    const loginForm = document.getElementById('loginForm');
+    const loginButton = document.getElementById('loginButton');
+    const loginMessage = document.getElementById('loginMessage');
+    const dashboard = document.getElementById('dashboard');
+    const dashboardMessage = document.getElementById('dashboardMessage');
+    const paymentTable = document.getElementById('paymentTable');
+    let authorization = '';
+    let payments = [];
+
+    function showMessage(element, message, isError) {
+      element.textContent = message;
+      element.style.color = isError ? '#b91c1c' : '#166534';
+    }
+
+    async function request(url, options) {
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          ...(options && options.headers),
+          Authorization: authorization
+        }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (response.status === 401) signOut('Staff authentication failed. Sign in again.');
+        throw new Error(data.error || 'Request failed (' + response.status + ')');
+      }
+      return data;
+    }
+
+    function formatDate(value) {
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+    }
+
+    function addCell(row, value) {
+      const cell = document.createElement('td');
+      cell.textContent = value == null ? '' : String(value);
+      row.appendChild(cell);
+      return cell;
+    }
+
+    function renderPayments() {
+      const filter = document.getElementById('statusFilter').value;
+      const shown = filter === 'ALL' ? payments : payments.filter(payment => payment.status === filter);
+      paymentTable.replaceChildren();
+
+      if (!shown.length) {
+        const row = document.createElement('tr');
+        const cell = addCell(row, payments.length ? 'No submissions match this filter.' : 'No payment submissions yet.');
+        cell.colSpan = 8;
+        cell.className = 'empty';
+        paymentTable.appendChild(row);
+        return;
+      }
+
+      for (const payment of shown) {
+        const row = document.createElement('tr');
+        addCell(row, payment.student_name || 'Unknown');
+        addCell(row, payment.profile_id);
+        addCell(row, payment.utr_number);
+        addCell(row, '₹' + (Number(payment.amount) || 0));
+        addCell(row, 'UPI');
+        addCell(row, formatDate(payment.submitted_at));
+
+        const statusCell = addCell(row, '');
+        const status = document.createElement('span');
+        status.className = 'status ' + (['PENDING', 'VERIFIED', 'REJECTED'].includes(payment.status) ? payment.status : 'PENDING');
+        status.textContent = payment.status || 'PENDING';
+        statusCell.appendChild(status);
+
+        const actions = addCell(row, '');
+        actions.className = 'actions';
+        if (payment.status === 'PENDING') {
+          for (const [label, nextStatus, className] of [
+            ['Verify', 'VERIFIED', 'verify'],
+            ['Reject', 'REJECTED', 'reject']
+          ]) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = className;
+            button.textContent = label;
+            button.addEventListener('click', () => updateStatus(payment.id, nextStatus, button));
+            actions.appendChild(button);
+          }
+        } else {
+          actions.textContent = 'Reviewed';
+        }
+        paymentTable.appendChild(row);
+      }
+    }
+
+    async function loadPayments() {
+      dashboardMessage.textContent = '';
+      try {
+        const data = await request(API_BASE + '/api/admin/payments');
+        payments = Array.isArray(data.payments) ? data.payments : [];
+        const verified = payments.filter(payment => payment.status === 'VERIFIED');
+        document.getElementById('totalCount').textContent = String(payments.length);
+        document.getElementById('pendingCount').textContent = String(payments.filter(payment => payment.status === 'PENDING').length);
+        document.getElementById('verifiedCount').textContent = String(verified.length);
+        document.getElementById('verifiedAmount').textContent = '₹' + verified.reduce((total, payment) => total + (Number(payment.amount) || 0), 0);
+        renderPayments();
+      } catch (error) {
+        showMessage(dashboardMessage, error.message || 'Unable to load payment records.', true);
+      }
+    }
+
+    async function updateStatus(id, status, button) {
+      button.disabled = true;
+      dashboardMessage.textContent = '';
+      try {
+        await request(API_BASE + '/api/admin/payments/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status })
+        });
+        showMessage(dashboardMessage, 'Payment marked ' + status.toLowerCase() + '.', false);
+        await loadPayments();
+      } catch (error) {
+        button.disabled = false;
+        showMessage(dashboardMessage, error.message || 'Unable to update payment.', true);
+      }
+    }
+
+    function signOut(message) {
+      authorization = '';
+      payments = [];
+      dashboard.hidden = true;
+      document.getElementById('toolbar').hidden = true;
+      loginCard.hidden = false;
+      paymentTable.replaceChildren();
+      if (message) showMessage(loginMessage, message, true);
+    }
+
+    loginForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      loginButton.disabled = true;
+      showMessage(loginMessage, 'Checking credentials…', false);
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      authorization = 'Basic ' + btoa(username + ':' + password);
+      document.getElementById('password').value = '';
+
+      try {
+        const data = await request(API_BASE + '/api/admin/payments');
+        payments = Array.isArray(data.payments) ? data.payments : [];
+        loginCard.hidden = true;
+        dashboard.hidden = false;
+        document.getElementById('toolbar').hidden = false;
+        loginMessage.textContent = '';
+        await loadPayments();
+      } catch (error) {
+        authorization = '';
+        showMessage(loginMessage, error.message || 'Unable to sign in.', true);
+      } finally {
+        loginButton.disabled = false;
+      }
+    });
+
+    document.getElementById('refreshButton').addEventListener('click', loadPayments);
+    document.getElementById('logoutButton').addEventListener('click', () => signOut(''));
+    document.getElementById('statusFilter').addEventListener('change', renderPayments);
+  </script>
+</body>
+</html>
