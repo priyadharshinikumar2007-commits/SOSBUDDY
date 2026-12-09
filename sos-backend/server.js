@@ -295,44 +295,6 @@ async function startServer() {
     );
   `);
 
-    // ==========================================
-  // NEW PAYMENT ROUTES (₹50 Security Profile)
-  // ==========================================
-
-  // 1. Student submits UTR
-  app.post('/api/payments/submit', (req, res) => {
-    try {
-      const { profile_id, student_name, utr_number } = req.body;
-      if (!profile_id || !utr_number) return res.status(400).json({ error: 'Profile ID and UTR required' });
-
-      const existing = queryOne(`SELECT * FROM payments WHERE utr_number = ?`, [utr_number]);
-      if (existing) return res.status(400).json({ error: 'This UTR is already submitted.' });
-
-      const now = nowIso();
-      db.prepare(`INSERT INTO payments (profile_id, student_name, utr_number, status, submitted_at) VALUES (?,?,?,?,?)`)
-        .run([profile_id, student_name, utr_number, 'PENDING', now]);
-      persistDb();
-
-      res.json({ success: true, message: 'Payment submitted for verification.' });
-    } catch (err) {
-      res.status(500).json({ error: 'Failed to submit payment' });
-    }
-  });
-
-  // 2. Admin fetches all payments
-  app.get('/api/admin/payments', requireStaff, (req, res) => {
-    const rows = queryAll(`SELECT * FROM payments ORDER BY submitted_at DESC`);
-    res.json({ payments: rows });
-  });
-
-  // 3. Admin verifies/rejects payment
-  app.patch('/api/admin/payments/:id', requireStaff, (req, res) => {
-    const { status } = req.body; // 'VERIFIED' or 'REJECTED'
-    if (!['VERIFIED', 'REJECTED'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
-    run(`UPDATE payments SET status = ?, verified_at = ? WHERE id = ?`, [status, nowIso(), req.params.id]);
-    res.json({ success: true });
-  });
-
   // Upgrade older databases in place (dashboard snapshots and incident delivery metadata)
   ensureColumn('patients', 'contact_name', 'TEXT');
   ensureColumn('patients', 'contact_phone', 'TEXT');
@@ -361,6 +323,38 @@ async function startServer() {
 
   app.use(cors());
   app.use(express.json({ limit: '64kb' }));
+
+  app.post('/api/payments/submit', (req, res) => {
+    try {
+      const { profile_id, student_name, utr_number } = req.body;
+      if (!profile_id || !utr_number) return res.status(400).json({ error: 'Profile ID and UTR required' });
+
+      const existing = queryOne(`SELECT * FROM payments WHERE utr_number = ?`, [utr_number]);
+      if (existing) return res.status(400).json({ error: 'This UTR is already submitted.' });
+
+      const now = nowIso();
+      db.prepare(`INSERT INTO payments (profile_id, student_name, utr_number, status, submitted_at) VALUES (?,?,?,?,?)`)
+        .run([profile_id, student_name, utr_number, 'PENDING', now]);
+      persistDb();
+
+      res.json({ success: true, message: 'Payment submitted for verification.' });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to submit payment' });
+    }
+  });
+
+  app.get('/api/admin/payments', requireStaff, (_req, res) => {
+    const rows = queryAll(`SELECT * FROM payments ORDER BY submitted_at DESC`);
+    res.json({ payments: rows });
+  });
+
+  app.patch('/api/admin/payments/:id', requireStaff, (req, res) => {
+    const { status } = req.body;
+    if (!['VERIFIED', 'REJECTED'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
+
+    run(`UPDATE payments SET status = ?, verified_at = ? WHERE id = ?`, [status, nowIso(), req.params.id]);
+    res.json({ success: true });
+  });
 
   // ==========================================
   // STATIC PAGES (works whether this file sits at the project root or inside sos-backend/)
