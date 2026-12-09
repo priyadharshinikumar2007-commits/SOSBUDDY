@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Payment Verification - SOS Buddy</title>
   <style>
-    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#172033;background:#f3f6fb;font-synthesis:none}
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#26362f;background:#f4f7f5;font-synthesis:none}
     *{box-sizing:border-box}
     body{margin:0;padding:24px}
     main{max-width:1180px;margin:0 auto}
-    header,.panel,.login-card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 4px 14px rgba(15,23,42,.05)}
+    header,.panel,.login-card{background:#fff;border:1px solid #e1e9e3;border-radius:14px;box-shadow:0 4px 14px rgba(35,64,49,.05)}
     header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;margin-bottom:20px}
     h1{font-size:clamp(20px,4vw,28px);margin:0}
     h2{font-size:18px;margin:0 0 16px}
@@ -17,14 +17,16 @@
     button,input,select{font:inherit}
     button{border:0;border-radius:8px;padding:9px 13px;font-weight:650;cursor:pointer}
     button:disabled{opacity:.55;cursor:wait}
-    .primary{background:#1d4ed8;color:#fff}
+    .primary{background:#668f7b;color:#fff}
+    .primary:hover{background:#527763}
     .secondary{background:#e2e8f0;color:#172033}
     .verify{background:#16a34a;color:#fff}
     .reject{background:#dc2626;color:#fff}
-    .login-card{max-width:420px;padding:24px;margin:48px auto}
+    .login-card{max-width:420px;padding:24px;margin:48px auto;border-radius:16px}
     .field{display:grid;gap:6px;margin:14px 0}
     .field label{font-size:13px;font-weight:650}
     input,select{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+    input:focus,select:focus{outline:2px solid #c8ddd0;border-color:#668f7b}
     .message{min-height:22px;margin:12px 0 0;color:#b91c1c;font-size:14px}
     .toolbar{display:flex;align-items:center;gap:10px}
     .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
@@ -69,16 +71,16 @@
     </header>
 
     <section id="loginCard" class="login-card">
-      <h2>Staff sign in</h2>
-      <p>Use the staff credentials configured for the SOS Buddy backend.</p>
-      <form id="loginForm">
+      <h2>Admin sign in</h2>
+      <p>Sign in to review student payment submissions.</p>
+      <form id="loginForm" autocomplete="off">
         <div class="field">
-          <label for="username">Staff username</label>
-          <input id="username" name="username" autocomplete="username" required>
+          <label for="username">Username</label>
+          <input id="username" name="staff-account" value="luta" autocomplete="off" required>
         </div>
         <div class="field">
-          <label for="password">Staff password</label>
-          <input id="password" name="password" type="password" autocomplete="current-password" required>
+          <label for="password">Password</label>
+          <input id="password" name="staff-secret" type="password" autocomplete="new-password" required>
         </div>
         <button id="loginButton" class="primary" type="submit">Sign in</button>
         <p id="loginMessage" class="message" role="status"></p>
