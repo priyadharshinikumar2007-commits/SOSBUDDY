@@ -754,7 +754,7 @@ function renderProfilePage(){
       <button class="save-profile-button" onclick="window.__app.saveSecurityProfile()">
         <span class="icon">${ICONS.save}</span> Save Security Profile</button>
       <p id="secProfileStatus"></p>
-      <div id="paymentSection" style="display:none; margin-top:20px; border-top:2px dashed var(--border-color); padding-top:20px;">
+      <div id="paymentSection" style="margin-top:20px; border-top:2px dashed var(--border-color); padding-top:20px;">
         <h3 style="font-size:16px; font-weight:700; margin-bottom:10px;">Security Profile Payment (₹50)</h3>
         <p style="font-size:12px; color:var(--text-secondary); margin-bottom:15px;">Scan the QR below to pay ₹50 and enter the UTR number to verify.</p>
         <div style="text-align:center; margin-bottom:15px;">
@@ -1200,14 +1200,19 @@ const app={
       return;
     }
 
-    const secProfile=getSecurityProfile()||{};
+    const secProfile=getSecurityProfile();
+    if(!secProfile||!secProfile.profile_id||!secProfile.name||!secProfile.phone||!secProfile.address){
+      alert('Please save your Security Profile before submitting payment details.');
+      return;
+    }
+
     try{
       const res=await fetch(SOS_API_BASE+'/api/payments/submit',{
         method:'POST',
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({
-          profile_id:getProfileId(),
-          student_name:secProfile.name||'Unknown',
+          profile_id:secProfile.profile_id,
+          student_name:secProfile.name,
           utr_number:utr
         })
       });
@@ -1219,8 +1224,6 @@ const app={
       }
 
       alert('Payment details submitted! Admin will verify soon.');
-      const paymentSection=document.getElementById('paymentSection');
-      if(paymentSection)paymentSection.style.display='none';
     }catch(err){
       console.error('Payment submission failed:',err);
       alert('Network error. Please try again.');
