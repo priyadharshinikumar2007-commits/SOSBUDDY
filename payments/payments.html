@@ -266,13 +266,14 @@
       loginButton.disabled = true;
       showMessage(loginMessage, 'Checking credentials…', false);
       const username = document.getElementById('username').value;
-      const password = document.getElementById('password').value;
+      const passwordInput = document.getElementById('password');
+      const password = passwordInput.value;
       authorization = 'Basic ' + btoa(username + ':' + password);
-      document.getElementById('password').value = '';
 
       try {
         const data = await request(API_BASE + '/api/admin/payments');
         payments = Array.isArray(data.payments) ? data.payments : [];
+        passwordInput.value = '';
         loginCard.hidden = true;
         dashboard.hidden = false;
         document.getElementById('toolbar').hidden = false;
@@ -280,7 +281,10 @@
         await loadPayments();
       } catch (error) {
         authorization = '';
-        showMessage(loginMessage, error.message || 'Unable to sign in.', true);
+        const message = error.message === 'Bad credentials'
+          ? 'Bad credentials. Check STAFF_USER and STAFF_PASS in the Railway backend service Variables.'
+          : error.message || 'Unable to sign in.';
+        showMessage(loginMessage, message, true);
       } finally {
         loginButton.disabled = false;
       }
